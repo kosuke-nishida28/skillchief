@@ -23,7 +23,7 @@ function formatDate(iso: string): string {
 }
 
 function formatSeconds(ms: number): string {
-  return `${(ms / 1000).toFixed(2)} 秒`;
+  return `${(ms / 1000).toFixed(3)} 秒`;
 }
 
 type LoadTiming = {
