@@ -63,6 +63,53 @@ app.get('/users', async (c) => {
   }
 });
 
+app.post('/users', async (c) => {
+  const contentType = c.req.header('content-type') ?? '';
+  if (!contentType.toLowerCase().startsWith('application/json')) {
+    return c.json(
+      { error: '何らかの理由により登録に失敗しました。' },
+      415,
+    );
+  }
+
+  let body: { name?: unknown; department?: unknown; email?: unknown };
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: 'Invalid JSON body' }, 400);
+  }
+
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  const department =
+    typeof body.department === 'string' ? body.department.trim() : '';
+
+  if (!name) {
+    return c.json({ error: 'name is required' }, 400);
+  }
+  if (!email) {
+    return c.json({ error: 'email is required' }, 400);
+  }
+
+  try {
+    const result = await pool.query<{
+      id: string;
+      name: string;
+      department: string | null;
+      email: string;
+      created_at: Date;
+    }>(
+      `INSERT INTO users (name, department, email)
+       VALUES ($1, $2, $3)
+       RETURNING id, name, department, email, created_at`,
+      [name, department || null, email],
+    );
+    return c.json({ user: result.rows[0] }, 201);
+  } catch {
+    return c.json({ error: 'Failed to create user' }, 500);
+  }
+});
+
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(`Backend listening on http://localhost:${info.port}`);
 });
